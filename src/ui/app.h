@@ -9,6 +9,7 @@
 #include <thread>
 #include <vector>
 
+#include "draw.h"
 #include "fetch.h"
 #include "image.h"
 #include "reader.h"
