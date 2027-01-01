@@ -1,0 +1,37 @@
+wait
+tap 500 330
+wait
+shot 30-article
+key next
+shot 31-page2
+tap 900 800
+tap 900 800
+shot 32-page4
+tap 100 800
+shot 33-page3
+tap 860 50
+shot 34-larger
+tap 1000 50
+shot 35-star
+dark
+shot 36-dark
+key prev
+key prev
+shot 37-dark-picture
+dark
+key next
+key back
+wait
+shot 38-list-with-star
+tap 500 330
+wait
+shot 39-same-place
+key back
+wait
+# the locked one is the fourth
+tap 500 830
+wait
+shot 40-locked
+key back
+wait
+end

@@ -135,8 +135,8 @@ private:
         if (!line_.pieces.empty() && line_.pieces.back().face == face) {  // one text is drawn better than many
             Piece& p = line_.pieces.back();
             p.text += (spaced ? " " : "") + text;
-            p.w = measure_(p.text, face);
-            x_ = p.x + p.w;
+            x_ += (spaced ? space(face) : 0) + measure_(text, face);  // the same words come often, measure may remember them
+            p.w = x_ - p.x;
         } else {
             Piece p;
             p.x = x_ + (spaced ? space(face) : 0);

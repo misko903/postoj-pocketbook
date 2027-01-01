@@ -1,0 +1,88 @@
+name: Build
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SDK: /home/runner/work/sdk
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: cmake -B build && cmake --build build -j && ./build/tests
+
+  sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.SDK }}
+          key: pocketbook-sdk-b288-6.5
+          lookup-only: true
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse -b 6.5 https://github.com/pocketbook/SDK_6.3.0.git "$SDK"
+          git -C "$SDK" sparse-checkout set SDK-B288
+          rm -rf "$SDK/.git"
+
+  screens:
+    needs: sdk
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.SDK }}
+          key: pocketbook-sdk-b288-6.5
+          fail-on-cache-miss: true
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends libfreetype-dev libcurl4-openssl-dev fonts-roboto-unhinted python3-pil
+      - run: |
+          export PBSDK="$SDK/SDK-B288" STORAGE=/tmp/reader SIM_WEB=/tmp/web
+          export NACHBAU_FONTS="$(dirname "$(find /usr/share/fonts -name Roboto-Regular.ttf | head -1)")"
+          python3 tools/simulator/web.py "$SIM_WEB"
+          tools/simulator/build.sh
+          tools/simulator/shots.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: build/shots
+
+  device:
+    needs: sdk
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.SDK }}
+          key: pocketbook-sdk-b288-6.5
+          fail-on-cache-miss: true
+      - run: |
+          # the clang of the SDK needs libtinfo.so.5, which Ubuntu 24.04 no longer ships
+          curl -sSfLo /tmp/libtinfo5.deb https://archive.ubuntu.com/ubuntu/pool/universe/n/ncurses/libtinfo5_6.3-2_amd64.deb
+          echo "d2597b5aec92a930cf549e1b429ad892595813e72ec7814685ea146a9fb715e5  /tmp/libtinfo5.deb" | sha256sum -c -
+          sudo dpkg -i /tmp/libtinfo5.deb
+          "$SDK/SDK-B288/bin/update_path.sh" >/dev/null
+      - run: |
+          cmake -B build-arm -DPJ_DEVICE=ON -DPJ_VERSION="0.1.0-${GITHUB_SHA::7}" -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE="$SDK/SDK-B288/share/cmake/arm_conf.cmake"
+          cmake --build build-arm -j
+          file build-arm/postoj
+          sh tools/package.sh build-arm dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: postoj-pocketbook
+          path: dist

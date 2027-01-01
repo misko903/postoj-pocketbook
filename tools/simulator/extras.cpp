@@ -48,8 +48,8 @@ ibitmap* LoadJPEG(const char* path, int w, int h, int, int, int) { return madeUp
 ibitmap* LoadPNGStretch(const char* path, int w, int h, int, int) { return madeUp(path, w, h); }
 char* GetDeviceModel() { return const_cast<char*>(env("SIM_MODEL", "PB634")); }
 char* GetSoftwareVersion() { return const_cast<char*>(env("SIM_FIRMWARE", "U634.6.10.3425")); }
-int NetConnect(const char*) { return NET_OK; }
-int NetConnectSilent(const char*) { return std::getenv("SIM_NO_WIFI") ? NET_FAIL : NET_OK; }
+int NetConnect(const char*) { return std::getenv("SIM_OFFLINE") ? NET_FAIL : NET_OK; }
+int NetConnectSilent(const char*) { return std::getenv("SIM_OFFLINE") ? NET_FAIL : NET_OK; }
 int DrawPanel(const ibitmap*, const char*, const char*, int) { return 0; }
 void OpenProgressbar(int, const char* title, const char* text, int, iv_dialoghandler) {
     std::printf("PROGRESS %s: %s\n", title, text);

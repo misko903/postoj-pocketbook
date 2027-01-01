@@ -1,0 +1,20 @@
+wait
+shot 50-offline
+tap 500 330
+wait
+shot 51-article-offline
+key back
+wait
+tap 670 145
+wait
+shot 52-politics-offline
+tap 500 330
+wait
+shot 53-not-here
+tap 930 210
+wait
+shot 54-empty
+tap 860 50
+tap 800 180
+shot 55-stars
+end
