@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel><title>Denník Postoj</title><link>https://www.postoj.sk/root</link>
+<item><title>Pohľad z Moskvy / Vymyslený titulok &amp; spol.</title>
+<link>https://www.postoj.sk/205417/vymysleny-titulok</link>
+<dc:creator> <![CDATA[ Jiří Just]]> </dc:creator>
+<pubDate>Fri, 01 Jan 2027 11:42:52 +0100</pubDate>
+<enclosure url="https://cdn.postoj.sk/263715/MixCollage-23.jpg" type="image/jpeg" length="1" />
+<description><![CDATA[Opis.]]></description></item>
+<item><title>Bez nadtitulku</title><link>https://svetkrestanstva.postoj.sk/205418/bez-nadtitulku</link>
+<pubDate>Fri, 01 Jan 2027 10:42:52 +0000</pubDate></item>
+<item><title>Cudzí odkaz</title><link>https://example.com/1/x</link></item>
+</channel></rss>
