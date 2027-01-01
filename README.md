@@ -1,10 +1,14 @@
 # Čítačka Postoja pre PocketBook
 
-Neoficiálna appka na čítanie [denníka Postoj](https://www.postoj.sk) na čítačke PocketBook PB634 (Verse Pro), aj bez Wi-Fi. Je len na osobné použitie, s redakciou nie je spojená. Články patria Postoju, ak ti dávajú zmysel, [podpor ho](https://podpora.postoj.sk).
+Neoficiálna appka na čítanie [denníka Postoj](https://www.postoj.sk) na čítačke PocketBook PB634 (Verse Pro), aj bez Wi-Fi. Nie je to oficiálna appka a s redakciou nie je spojená. Články číta priamo z webu Postoja, nikde ich nezverejňuje a nič neposiela inam. Meno a články patria Postoju; ak ti dávajú zmysel, [podpor ho](https://podpora.postoj.sk).
+
+Pre čítačky s procesorom Allwinner, vyskúšaná na PB634 s firmvérom 6.10.
 
 ## Inštalácia
 
-1. Na GitHube v *Actions* otvor posledný zelený beh a stiahni `postoj-pocketbook`.
+Najľahšie cez [PB Community Market](https://github.com/misko903/pocketbook-market). Alebo ručne:
+
+1. Stiahni `postoj-pocketbook.zip` z [posledného vydania](https://github.com/misko903/postoj-pocketbook/releases/latest) a rozbaľ ho.
 2. Pripoj čítačku káblom a skopíruj priečinok `applications` do koreňa jej úložiska.
 3. Odpoj ju. Appka **Postoj** je medzi aplikáciami.
 
@@ -25,4 +29,6 @@ Neoficiálna appka na čítanie [denníka Postoj](https://www.postoj.sk) na čí
 - Obrazovky v počítači: `tools/simulator/` s vymyslenými článkami; snímky sú pri každom behu v *Actions*.
 - `src/core` nepozná InkView a má testy, `src/net` sťahuje, `src/ui` kreslí.
 
-Simulátor pochádza z [POCKETBOOK-APPS](https://github.com/eVersor-HN/POCKETBOOK-APPS) (MIT), `stb_image` je public domain, ikony na obrazovkách a QR kód sú z PB Community Market. Ikona appky je z Google Play a patrí Postoju.
+Simulátor pochádza z [POCKETBOOK-APPS](https://github.com/eVersor-HN/POCKETBOOK-APPS) (MIT), `stb_image` je public domain, ikony na obrazovkách a QR kód sú z PB Community Market.
+
+Kód je pod licenciou GPL-3.0 (`LICENSE`), časti od iných sú v `THIRD-PARTY-LICENSES`.
