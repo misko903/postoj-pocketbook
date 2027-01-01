@@ -70,7 +70,10 @@ private:
     void loadMore();
     void thumbs();
     void openItem(const Item& item);
-    void show(const Article& a);
+    void show(const Article& a, Outcome o = Outcome::Ok);
+    void openReader(const Article& a, Outcome o);
+    void star();
+    void showResult();
     void download();
     void go(Screen s);
     void back();
@@ -91,6 +94,8 @@ private:
     std::vector<Item> saved_;
     bool starsOnly_ = false;
     std::string message_;
+    std::string result_;  // of a download, until it is shown in a list
+    std::string notice_;  // in the foot of the article
     bool wifiFailed_ = false;
     std::vector<Spot> spots_;
     std::vector<std::unique_ptr<Job>> jobs_;

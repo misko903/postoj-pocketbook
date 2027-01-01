@@ -198,7 +198,10 @@ void Ui::poll() {
 }
 
 bool Ui::online(bool ask) {
-    if (QueryNetwork() & NET_CONNECTED) return true;
+    if (QueryNetwork() & NET_CONNECTED) {
+        wifiFailed_ = false;
+        return true;
+    }
     if (!ask && wifiFailed_) return false;
     message("Pripájam sa na Wi-Fi…");
     auto silent = reinterpret_cast<int (*)(const char*)>(dlsym(RTLD_DEFAULT, "NetConnectSilent"));
@@ -454,12 +457,7 @@ void Ui::articlePage() {
         drawQr("https://www.postoj.sk/" + std::to_string(a.item.id) + "/clanok", margin_, top, width_ - 2 * margin_, height_ - top - margin_);
         return;
     }
-    button(0, kept ? Icon::Star : Icon::StarEmpty, [this, kept] {
-        const Article& now = reader_.article();
-        if (!kept && !store_.has(now.item.id)) store_.save(now, std::time(nullptr));
-        store_.keep(now.item.id, !kept);
-        draw(false);
-    });
+    button(0, kept ? Icon::Star : Icon::StarEmpty, [this] { star(); });
     const int w = headerH_ * 5 / 4;
     const struct {
         const char* name;
@@ -475,7 +473,7 @@ void Ui::articlePage() {
     }
     reader_.draw();
     const int foot = footerH_ / 2;
-    text(subFont_, MUTED, 0, height_ - foot, width_, foot, std::to_string(reader_.page() + 1) + " / " + std::to_string(reader_.pages()), ALIGN_CENTER | VALIGN_MIDDLE);
+    text(subFont_, MUTED, 0, height_ - foot, width_, foot, std::to_string(reader_.page() + 1) + " / " + std::to_string(reader_.pages()) + (notice_.empty() ? "" : " · " + notice_), ALIGN_CENTER | VALIGN_MIDDLE);
     spots_.push_back({0, headerH_, width_ / 3, height_ - headerH_, [this] { turn(-1); }});
     spots_.push_back({width_ / 3, headerH_, width_ - width_ / 3, height_ - headerH_, [this] { turn(1); }});
 }
@@ -490,8 +488,9 @@ void Ui::go(Screen s) {
     stop(Work::View);
     if (!running(Work::Download)) message_.clear();
     screen_ = s;
+    showResult();
     draw();
-    if (s == Screen::List && !lists_[static_cast<size_t>(section_)].fresh && !wifiFailed_) later([this] { refresh(false); });
+    if (s == Screen::List && !lists_[static_cast<size_t>(section_)].fresh && (!wifiFailed_ || (QueryNetwork() & NET_CONNECTED))) later([this] { refresh(false); });
     else if (s == Screen::List || s == Screen::Saved) thumbs();
 }
 
@@ -583,7 +582,7 @@ void Ui::thumbs() {
     start(Work::Thumbs, [=](Job& j, const Get& get) {
         for (const std::string& url : wanted) {
             std::string err;
-            if (!fetchImage(get, store_, url, err)) bad->push_back(url);
+            if (!fetchImage(get, store_, url, err) && err.compare(0, 4, "HTTP") == 0) bad->push_back(url);
             if (j.cancel) return;
         }
     }, [=] {
@@ -604,23 +603,68 @@ void Ui::openItem(const Item& item) {
         auto outcome = std::make_shared<Outcome>(Outcome::Ok);
         start(Work::View, [=](Job&, const Get& get) { *outcome = fetchArticle(get, store_, item, std::time(nullptr), *article); }, [=] {
             message_.clear();
-            if (*outcome == Outcome::Ok || *outcome == Outcome::Full) return show(*article);
+            if (*outcome == Outcome::Ok || *outcome == Outcome::Partial || *outcome == Outcome::Full) return show(*article, *outcome);
             appLog("article %d: outcome %d", item.id, static_cast<int>(*outcome));
             message(*outcome == Outcome::Offline ? "Bez pripojenia sa tento článok nedá otvoriť." : explain(*outcome));
         });
     });
 }
 
-void Ui::show(const Article& a) {
+void Ui::openReader(const Article& a, Outcome o) {
+    notice_ = o == Outcome::Partial ? "Wi-Fi vypadla, chýbajú obrázky" : o == Outcome::Full ? explain(o) : "";
+    measure();
+    const int top = headerH_ + margin_ / 2;
+    reader_.open(a, margin_, top, width_ - 2 * margin_, height_ - top - footerH_ / 2);
+}
+
+// Only a whole stored article gets a star; one without some pictures is fetched again first.
+void Ui::star() {
+    const Item item = reader_.article().item;
+    if (store_.has(item.id)) {
+        if (!store_.keep(item.id, !store_.kept(item.id))) notice_ = "Hviezdička sa nedá uložiť";
+        return draw(false);
+    }
+    notice_ = "Sťahujem celý článok…";
+    draw(false);
+    later([=] {
+        const auto here = [=] { return screen_ == Screen::Article && reader_.article().item.id == item.id; };
+        if (!here()) return;
+        const std::string failed = "Bez obrázkov sa hviezdička nedá dať";
+        if (!online(true)) {
+            notice_ = failed;
+            return draw(false);
+        }
+        auto article = std::make_shared<Article>();
+        auto outcome = std::make_shared<Outcome>(Outcome::Ok);
+        start(Work::View, [=](Job&, const Get& get) { *outcome = fetchArticle(get, store_, item, std::time(nullptr), *article); }, [=] {
+            if (!here()) return;
+            if (*outcome == Outcome::Ok) {
+                store_.keep(item.id, true);
+                reader_.leave();
+                openReader(*article, Outcome::Ok);
+            } else {
+                notice_ = *outcome == Outcome::Full ? explain(Outcome::Full) : failed;
+            }
+            draw(false);
+        });
+    });
+}
+
+// The result of a download waits here when something else than a list is on the screen.
+void Ui::showResult() {
+    if (result_.empty() || (screen_ != Screen::List && screen_ != Screen::Saved)) return;
+    message_ = result_;
+    result_.clear();
+}
+
+void Ui::show(const Article& a, Outcome o) {
     stop(Work::View);
     stop(Work::Thumbs);
     from_ = screen_;
     if (screen_ == Screen::List) listPage_ = page_;
     screen_ = Screen::Article;
     turns_ = 0;
-    measure();
-    const int top = headerH_ + margin_ / 2;
-    reader_.open(a, margin_, top, width_ - 2 * margin_, height_ - top - footerH_ / 2);
+    openReader(a, o);
     draw();
 }
 
@@ -644,10 +688,13 @@ void Ui::download() {
         }, [=] {
             appLog("download: %d articles, outcome %d", *count, static_cast<int>(*outcome));
             const std::string number = std::to_string(*count);
-            message_ = *outcome == Outcome::Ok ? (*count ? "Hotovo, nové články v čítačke: " + number : "Všetky tieto články už v čítačke sú.")
+            result_ = *outcome == Outcome::Ok ? (*count ? "Hotovo, nové články v čítačke: " + number : "Všetky tieto články už v čítačke sú.")
                        : *outcome == Outcome::Offline ? "Wi-Fi vypadla. Stiahnuté články: " + number
                                                       : "Niektoré články sa nepodarilo stiahnuť. Stiahnuté: " + number;
-            if (screen_ == Screen::List) draw(false);
+            message_.clear();
+            showResult();
+            if (screen_ == Screen::Saved) saved_ = store_.all(starsOnly_);
+            if (screen_ == Screen::List || screen_ == Screen::Saved) draw(false);
         });
     });
 }

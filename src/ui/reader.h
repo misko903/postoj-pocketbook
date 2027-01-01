@@ -24,7 +24,7 @@ public:
     int pages() const { return static_cast<int>(pages_.size()); }
 
 private:
-    void build(int block, int offset);
+    void build();
     const void* font(Face f) const { return fonts_[static_cast<int>(f)]; }
     void closeFonts();
 
@@ -33,6 +33,7 @@ private:
     int x_ = 0, y_ = 0, w_ = 0, h_ = 0;
     std::vector<Page> pages_;
     int page_ = 0;
+    int block_ = -1, offset_ = 0;  // where the last opening or turn came; changes of the letters do not move it
     void* fonts_[5] = {};
     std::map<std::pair<std::string, int>, Gray> pictures_;  // of this article, by the address and the width
 };

@@ -40,7 +40,7 @@ private:
         int id, a, b;
     };
     bool read(int id, Article& out, std::time_t& saved) const;
-    std::vector<Mark> marks(const char* file) const;
+    std::vector<Mark> marks(const char* file, bool* whole = nullptr) const;  // whole: false when a part cannot be read
     bool mark(const char* file, int id, int a, int b, bool on);
     std::string articlePath(int id) const { return root_ + "/articles/" + std::to_string(id); }
 

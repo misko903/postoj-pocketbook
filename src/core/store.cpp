@@ -125,17 +125,24 @@ std::string Store::imagePath(const std::string& url) const {
     return root_ + "/images/" + name;
 }
 
-std::vector<Store::Mark> Store::marks(const char* file) const {
+std::vector<Store::Mark> Store::marks(const char* file, bool* whole) const {
     std::string data;
     std::vector<Mark> out;
-    if (!readFile(root_ + file, data)) return out;
+    if (whole) *whole = true;
+    if (!readFile(root_ + file, data)) {
+        if (whole) *whole = !fileExistsOnDisk(root_ + file);
+        return out;
+    }
     Reader r(data);
     while (r.pos < data.size()) {
         Mark m;
         m.id = static_cast<int>(r.number());
         m.a = static_cast<int>(r.number());
         m.b = static_cast<int>(r.number());
-        if (!r.ok) break;
+        if (!r.ok) {
+            if (whole) *whole = false;
+            break;
+        }
         out.push_back(m);
     }
     return out;
@@ -214,7 +221,9 @@ std::vector<Item> Store::list(int section) const {
 int Store::cleanUp(std::time_t now) {
     Lock lock(mutex_);
     std::set<int> stars;
-    for (const Mark& m : marks(KEPT)) stars.insert(m.id);
+    bool whole;
+    for (const Mark& m : marks(KEPT, &whole)) stars.insert(m.id);
+    if (!whole) return 0;  // nobody knows what has a star
     std::set<std::string> needed;
     int removed = 0;
     for (const std::string& name : listFiles(root_ + "/articles")) {
@@ -222,6 +231,10 @@ int Store::cleanUp(std::time_t now) {
         Article a;
         std::time_t saved = 0;
         const bool good = std::to_string(id) == name && read(id, a, saved);
+        if (!good && stars.count(id)) {
+            whole = false;
+            continue;
+        }
         if (!good || (!stars.count(id) && now - saved > KEEP_DAYS * 86400)) {
             removeFile(root_ + "/articles/" + name);
             removed += good;
@@ -234,6 +247,7 @@ int Store::cleanUp(std::time_t now) {
     }
     for (size_t s = 0; s < sections().size(); ++s)
         for (const Item& i : list(static_cast<int>(s))) needed.insert(imagePath(i.image));
+    if (!whole) return removed;  // the pictures may belong to the damaged article
     for (const std::string& name : listFiles(root_ + "/images"))
         if (!needed.count(root_ + "/images/" + name)) removeFile(root_ + "/images/" + name);
     return removed;

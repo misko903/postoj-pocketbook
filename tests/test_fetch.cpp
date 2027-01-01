@@ -15,7 +15,7 @@ std::string data(const std::string& name) {
 }
 
 struct Web {
-    std::map<std::string, std::string> pages;
+    std::map<std::string, std::string> pages, errors;
     std::vector<std::string> asked;
     size_t breaksAfter = 9999;
     std::string err = "curl 6";
@@ -23,6 +23,7 @@ struct Web {
         return [this](const std::string& url, std::string& body, std::string& e) {
             asked.push_back(url);
             if (asked.size() > breaksAfter) return e = err, false;
+            if (errors.count(url)) return e = errors[url], false;
             if (!pages.count(url)) return e = "HTTP 404", false;
             body = pages[url];
             return true;
@@ -62,12 +63,17 @@ TEST(newest_come_from_both_webs) {
     CHECK(fetchSection(web.get(), 0, 1, items) == Outcome::Ok);
     CHECK_EQ(items.size(), 3u);
     CHECK_EQ(items[0].id, 9);
-    for (const std::string& gone : {RSS, std::string(CHRISTIAN_RSS)}) {  // one is enough
-        Web half = web;
-        half.pages.erase(gone);
-        CHECK(fetchSection(half.get(), 0, 1, items) == Outcome::Ok);
-        CHECK_EQ(items.size(), gone == RSS ? 1u : 2u);
-    }
+    Web half = web;
+    half.pages.erase(CHRISTIAN_RSS);
+    CHECK(fetchSection(half.get(), 0, 1, items) == Outcome::Ok);
+    CHECK_EQ(items.size(), 2u);
+    half = web;
+    half.pages.erase(RSS);  // the other web alone would replace the news
+    CHECK(fetchSection(half.get(), 0, 1, items) == Outcome::Refused);
+    CHECK(items.empty());
+    half.pages[RSS] = "<html>other</html>";
+    CHECK(fetchSection(half.get(), 0, 1, items) == Outcome::Changed);
+    CHECK(items.empty());
 }
 
 TEST(section_says_what_is_wrong) {
@@ -147,7 +153,7 @@ TEST(lost_wifi_in_pictures_does_not_keep_the_article) {
     web.pages[item.url] = data("article.html");
     web.breaksAfter = 1;
     Article a;
-    CHECK(fetchArticle(web.get(), store, item, 1800000000, a) == Outcome::Ok);  // can be read now
+    CHECK(fetchArticle(web.get(), store, item, 1800000000, a) == Outcome::Partial);  // can be read now
     CHECK(!store.has(1));                                                       // but is not complete
     Status status;
     web.asked.clear();
@@ -164,4 +170,16 @@ TEST(one_bad_article_does_not_stop_the_others) {
     CHECK(fetchMany(web.get(), store, items, 1800000000, status, [] {}) == Outcome::Refused);
     CHECK(store.has(1) && !store.has(2) && store.has(3));
     CHECK_EQ(status.done.load(), 2);
+}
+
+TEST(picture_that_never_comes_does_not_stop_the_download) {
+    Store store(fresh("fetch7"));
+    Web web;
+    const auto items = many(3, web);
+    web.pages[items[1].url] = data("article.html");
+    web.errors["https://cdn.postoj.sk/ckfinder/files/Foto-7.jpg"] = "curl 23";  // too large, too slow, a dead server
+    Status status;
+    CHECK(fetchMany(web.get(), store, items, 1800000000, status, [] {}) == Outcome::Ok);
+    CHECK(store.has(1) && store.has(2) && store.has(3));
+    CHECK_EQ(status.done.load(), 3);
 }

@@ -15,6 +15,7 @@ using Get = std::function<bool(const std::string& url, std::string& body, std::s
 
 enum class Outcome {
     Ok,
+    Partial,  // the article can be read, but Wi-Fi was lost before all the pictures; it is not stored
     Offline,
     Refused,  // the web answers with an error
     Changed,  // the page does not look as it used to

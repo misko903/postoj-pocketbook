@@ -132,3 +132,22 @@ TEST(font_size_is_kept_in_its_limits) {
     s.setFontSize(-1);
     CHECK_EQ(s.fontSize(), 0);
 }
+
+TEST(damage_never_removes_what_has_a_star) {
+    const std::string root = fresh("damage"), picture = "https://cdn.postoj.sk/p.jpg";
+    Store s(root);
+    s.save(article(1, picture), NOW - 30 * DAY);
+    s.save(article(2), NOW - 30 * DAY);
+    s.keep(1, true);
+    writeFileAtomic(s.imagePath(picture), "x");
+    std::string good;
+    readFile(root + "/articles/1", good);
+    writeFileAtomic(root + "/articles/1", "damaged");
+    CHECK_EQ(s.cleanUp(NOW), 1);
+    CHECK(s.has(1) && !s.has(2));
+    CHECK(fileExistsOnDisk(s.imagePath(picture)));  // it may belong to the damaged one
+    writeFileAtomic(root + "/articles/1", good);
+    writeFileAtomic(root + "/kept", "damaged");  // nobody knows what has a star
+    CHECK_EQ(s.cleanUp(NOW), 0);
+    CHECK(s.has(1));
+}

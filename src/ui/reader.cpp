@@ -24,12 +24,12 @@ void Reader::open(const Article& a, int x, int y, int w, int h) {
     article_ = a;
     x_ = x, y_ = y, w_ = w, h_ = h;
     pictures_.clear();
-    int block = -1, offset = 0;
-    store_.place(a.item.id, block, offset);
-    build(block, offset);
+    block_ = -1, offset_ = 0;
+    store_.place(a.item.id, block_, offset_);
+    build();
 }
 
-void Reader::build(int block, int offset) {
+void Reader::build() {
     static const int SIZES[FONT_STEPS] = {44, 38, 34, 30, 26};  // parts of the height
     const int size = h_ / SIZES[store_.fontSize()];
     closeFonts();
@@ -58,26 +58,25 @@ void Reader::build(int block, int offset) {
     const std::string day = dayText(article_.item.time, std::time(nullptr));
     const std::string& author = article_.item.author;
     pages_ = paginate(article_, author + (author.empty() || day.empty() ? "" : " · ") + day, m, measure, imageSizeOf);
-    page_ = pageOf(pages_, block, offset);
+    page_ = pageOf(pages_, block_, offset_);
 }
 
 void Reader::leave() {
-    if (pages_.empty()) return;
-    const Page& p = pages_[static_cast<size_t>(page_)];
-    store_.setPlace(article_.item.id, p.block, p.offset);
+    if (!pages_.empty()) store_.setPlace(article_.item.id, block_, offset_);
 }
 
 bool Reader::turn(int step) {
     if (page_ + step < 0 || page_ + step >= pages()) return false;
     page_ += step;
+    block_ = pages_[static_cast<size_t>(page_)].block;
+    offset_ = pages_[static_cast<size_t>(page_)].offset;
     return true;
 }
 
 void Reader::setFont(int step) {
-    const Page p = pages_[static_cast<size_t>(page_)];
     store_.setFontSize(step);
     pictures_.clear();
-    build(p.block, p.offset);
+    build();
 }
 
 void Reader::draw() {

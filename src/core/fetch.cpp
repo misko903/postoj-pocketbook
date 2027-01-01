@@ -6,6 +6,8 @@
 namespace pj {
 
 namespace {
+const char* const PROBE = "https://www.postoj.sk/robots.txt";
+
 Outcome failure(const std::string& err) {
     return err == "cancelled" ? Outcome::Cancelled : err.compare(0, 4, "HTTP") == 0 ? Outcome::Refused : Outcome::Offline;
 }
@@ -15,16 +17,15 @@ Outcome fetchSection(const Get& get, int section, int page, std::vector<Item>& o
     const Section& s = sections()[static_cast<size_t>(section)];
     std::string body, err;
     out.clear();
-    Outcome result = Outcome::Ok;
-    if (!get(s.url + (page > 1 ? "?page=" + std::to_string(page) : ""), body, err)) result = failure(err);
-    else out = s.type == Section::Rss ? parseRss(body) : s.type == Section::News ? parseNews(body) : parseSection(body);
-    if (s.type == Section::Rss && result != Outcome::Cancelled) {
+    if (!get(s.url + (page > 1 ? "?page=" + std::to_string(page) : ""), body, err)) return failure(err);
+    out = s.type == Section::Rss ? parseRss(body) : s.type == Section::News ? parseNews(body) : parseSection(body);
+    if (out.empty()) return Outcome::Changed;
+    if (s.type == Section::Rss) {
         std::string more;
         if (get(CHRISTIAN_RSS, more, err)) out = mergeNewest(out, parseRss(more));
         else if (err == "cancelled") return Outcome::Cancelled;
     }
-    if (!out.empty()) return Outcome::Ok;
-    return result == Outcome::Ok ? Outcome::Changed : result;
+    return Outcome::Ok;
 }
 
 bool fetchImage(const Get& get, Store& store, const std::string& url, std::string& err) {
@@ -57,13 +58,15 @@ Outcome fetchArticle(const Get& get, Store& store, const Item& item, std::time_t
         if (fetchImage(get, store, url, err)) continue;
         const Outcome o = failure(err);
         if (o == Outcome::Cancelled) return o;
-        if (o == Outcome::Offline) {  // the others would not come either
+        // Only this picture (too large, too slow, a dead server), or is Wi-Fi gone? Any answer of the web tells.
+        if (o == Outcome::Offline && !get(PROBE, body, err) && failure(err) != Outcome::Refused) {
+            if (failure(err) == Outcome::Cancelled) return Outcome::Cancelled;
             whole = false;
             break;
         }
     }
     out = a;
-    if (!whole) return Outcome::Ok;
+    if (!whole) return Outcome::Partial;
     return store.save(a, now) ? Outcome::Ok : Outcome::Full;
 }
 
@@ -84,7 +87,7 @@ Outcome fetchMany(const Get& get, Store& store, std::vector<Item> items, std::ti
     for (const Item& i : wanted) {
         Article a;
         Outcome o = fetchArticle(slow, store, i, now, a);
-        if (o == Outcome::Ok && !store.has(i.id)) o = Outcome::Offline;
+        if (o == Outcome::Partial) o = Outcome::Offline;
         if (o == Outcome::Ok) ++status.done;
         else result = o;
         if (o == Outcome::Offline || o == Outcome::Cancelled || o == Outcome::Full) break;

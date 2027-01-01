@@ -16,8 +16,9 @@ bool readFile(const std::string& path, std::string& out) {
     char buf[8192];
     size_t n;
     while ((n = std::fread(buf, 1, sizeof buf, f)) > 0) out.append(buf, n);
+    const bool whole = !std::ferror(f);
     std::fclose(f);
-    return true;
+    return whole;
 }
 
 bool writeFileAtomic(const std::string& path, const std::string& data) {
