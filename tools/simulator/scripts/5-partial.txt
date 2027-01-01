@@ -1,0 +1,14 @@
+# Wi-Fi is lost before the picture of an opened article
+wait
+tap 670 210
+wait
+tap 500 830
+wait
+shot 65-without-pictures
+tap 1000 50
+wait
+shot 66-star-refused
+key back
+wait
+shot 67-list
+end

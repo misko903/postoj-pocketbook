@@ -48,8 +48,13 @@ ibitmap* LoadJPEG(const char* path, int w, int h, int, int, int) { return madeUp
 ibitmap* LoadPNGStretch(const char* path, int w, int h, int, int) { return madeUp(path, w, h); }
 char* GetDeviceModel() { return const_cast<char*>(env("SIM_MODEL", "PB634")); }
 char* GetSoftwareVersion() { return const_cast<char*>(env("SIM_FIRMWARE", "U634.6.10.3425")); }
-int NetConnect(const char*) { return std::getenv("SIM_OFFLINE") ? NET_FAIL : NET_OK; }
-int NetConnectSilent(const char*) { return std::getenv("SIM_OFFLINE") ? NET_FAIL : NET_OK; }
+// SIM_OFFLINE: no Wi-Fi; SIM_LATER: the first connection fails, then the person turns Wi-Fi on in the panel
+static bool later = false;
+int NetConnect(const char*) {
+    later = true;
+    return std::getenv("SIM_OFFLINE") || std::getenv("SIM_LATER") ? NET_FAIL : NET_OK;
+}
+int NetConnectSilent(const char* name) { return NetConnect(name); }
 int DrawPanel(const ibitmap*, const char*, const char*, int) { return 0; }
 void OpenProgressbar(int, const char* title, const char* text, int, iv_dialoghandler) {
     std::printf("PROGRESS %s: %s\n", title, text);
@@ -81,7 +86,7 @@ void DrawBitmap(int x, int y, const ibitmap* b) {
 }
 
 extern "C" {
-int QueryNetwork() { return std::getenv("SIM_OFFLINE") ? 0 : NET_CONNECTED; }
+int QueryNetwork() { return std::getenv("SIM_OFFLINE") || (std::getenv("SIM_LATER") && !later) ? 0 : NET_CONNECTED; }
 int NewTask(const char* path, const char* const*, const char*, const char*, const ibitmap*, unsigned int) {
     std::printf("LAUNCH %s\n", path);
     return 1;

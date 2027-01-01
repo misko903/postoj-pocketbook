@@ -61,7 +61,12 @@ bool request(const std::atomic<bool>& cancel, const std::string& url, std::strin
     std::string name;
     for (char c : url) name += (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ? c : '_';
     if (cancel) return err = "cancelled", false;
-    if (readFile(std::string(std::getenv("SIM_WEB")) + "/" + name, body)) return true;
+    static std::atomic<bool> down{false};  // "!down" in a page: Wi-Fi is lost there; "!curl 23": only this one fails
+    const bool found = readFile(std::string(std::getenv("SIM_WEB")) + "/" + name, body);
+    if (found && body == "!down") down = true;
+    if (down) return err = "curl 6", false;
+    if (found && body[0] == '!') return err = body.substr(1), false;
+    if (found) return true;
     std::printf("404 %s\n", url.c_str());
     return err = "HTTP 404", false;
 }

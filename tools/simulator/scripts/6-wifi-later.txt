@@ -1,0 +1,6 @@
+wait
+shot 70-no-wifi
+tap 930 145
+wait
+shot 71-loads-by-itself
+end
