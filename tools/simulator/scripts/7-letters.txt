@@ -1,0 +1,16 @@
+# the page must stay after the letters go there and back
+wait
+tap 500 330
+wait
+key next
+key next
+key next
+shot 75-before
+tap 860 50
+tap 720 50
+tap 860 50
+tap 720 50
+tap 860 50
+tap 720 50
+shot 76-after
+end

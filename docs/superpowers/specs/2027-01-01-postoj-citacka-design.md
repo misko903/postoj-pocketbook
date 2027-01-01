@@ -31,7 +31,7 @@ Prihlásenie, diskusie, videá, podcasty, notifikácie, vyhľadávanie, iné jaz
 ## Overené fakty (1. 1. 2027)
 
 - `https://www.postoj.sk/rss` a `https://svetkrestanstva.postoj.sk/rss` dávajú po 10 položiek.
-- Rubrika má 25 článkov na stránku (`<article>` v `#content-body`), ďalšie sú na `?page=2`. Čas v zozname nie je.
+- Rubrika má asi 13 vlastných článkov na stránku (`<article>` v `#content-body`), ďalšie sú na `?page=2`. Čas v zozname nie je.
 - `/aktualne` má iné značky: `newscast-article`, čas v `data-created-at`.
 - Text článku je v `div.article-detail-content`, končí pred `article-detail-footer`. Krátke správy nemajú `<h1>`, titulok je v JSON-LD `headline`. Čas je v `datePublished`.
 - Obrázky prichádzajú ako JPEG, aj progresívny, aj keď sa adresa končí na `.webp`.

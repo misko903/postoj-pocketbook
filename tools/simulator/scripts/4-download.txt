@@ -1,0 +1,13 @@
+# Wi-Fi is lost in a download while another article is being read
+wait
+tap 670 210
+wait
+tap 720 50
+timer
+tap 500 1160
+wait
+shot 60-reading-meanwhile
+key back
+wait
+shot 61-result-of-download
+end

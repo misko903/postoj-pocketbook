@@ -1,0 +1,42 @@
+shot 10-start
+wait
+shot 11-newest
+tap 1000 1300
+wait
+shot 12-second-page
+tap 670 145
+wait
+shot 13-politics
+key next
+key next
+wait
+shot 14-politics-last
+tap 500 330
+wait
+shot 15-politics-more
+# a page with another look
+tap 400 210
+wait
+shot 16-changed
+tap 130 145
+wait
+tap 720 50
+wait
+shot 17-downloaded
+tap 860 50
+wait
+shot 18-saved
+dark
+shot 19-saved-dark
+dark
+key back
+wait
+tap 1000 50
+shot 20-menu
+tap 500 440
+shot 21-support
+key back
+key back
+wait
+shot 22-back
+end
