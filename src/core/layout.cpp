@@ -185,7 +185,11 @@ public:
         space(m_.gap);
         Piece p;
         fitSize(w, h, m_.width, m_.height * 7 / 10, p.w, p.h);  // leaves room for the caption
-        if (y_ > 0 && y_ + p.h > m_.height) newPage(block, 0);
+        if (y_ > 0 && y_ + p.h > m_.height) {
+            const int room = m_.height - y_ - m_.gap / 4 - 2 * m_.smallLine;  // with a caption of two lines
+            if (room >= m_.height * 2 / 5) fitSize(w, h, m_.width, room, p.w, p.h);  // rather smaller than an empty half of the page
+            else newPage(block, 0);
+        }
         p.x = (m_.width - p.w) / 2;
         p.y = y_;
         p.image = url;

@@ -309,7 +309,7 @@ void Ui::rows(const std::vector<Item>& items, int top, bool more) {
     }
     if (!count) {
         const char* const none = screen_ == Screen::Saved ? (starsOnly_ ? "Zatiaľ nič nemá hviezdičku." : "Zatiaľ nie je nič stiahnuté.")
-                                 : running(Work::View) || !wifiFailed_ ? "Načítavam…"
+                                 : running(Work::View) || (!wifiFailed_ && message_.empty()) ? "Načítavam…"
                                                                        : "Tu ešte nie sú žiadne články.";
         text(rowFont_, MUTED, margin_, top, width_ - 2 * margin_, rowH_ * 2, none, ALIGN_CENTER | VALIGN_MIDDLE);
     }

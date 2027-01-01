@@ -159,3 +159,12 @@ TEST(title_is_cut_to_lines) {
     CHECK_EQ(wrap("krátky", 100, 2, Face::Regular, TEN).size(), 1u);
     CHECK(wrap("", 100, 2, Face::Regular, TEN).empty());
 }
+
+TEST(picture_is_made_smaller_rather_than_leaving_half_a_page_empty) {
+    Article a;
+    a.item.title = "T";  // 30 of 200
+    a.blocks = {block(Kind::Para, "Text"), block(Kind::Image, "x"), block(Kind::Caption, "Popis")};
+    const auto pages = paginate(a, "", M, TEN, [](const std::string&, int& w, int& h) { return w = 300, h = 140, true; });
+    checkInside(pages, M);
+    CHECK_EQ(pages.size(), 1u);
+}
