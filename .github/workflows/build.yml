@@ -77,7 +77,8 @@ jobs:
           sudo dpkg -i /tmp/libtinfo5.deb
           "$SDK/SDK-B288/bin/update_path.sh" >/dev/null
       - run: |
-          cmake -B build-arm -DPJ_DEVICE=ON -DPJ_VERSION="0.1.0-${GITHUB_SHA::7}" -DCMAKE_BUILD_TYPE=Release \
+          V="0.1.0-${GITHUB_SHA::7}"; [ "$GITHUB_REF_TYPE" = tag ] && V="${GITHUB_REF_NAME#v}"
+          cmake -B build-arm -DPJ_DEVICE=ON -DPJ_VERSION="$V" -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_TOOLCHAIN_FILE="$SDK/SDK-B288/share/cmake/arm_conf.cmake"
           cmake --build build-arm -j
           file build-arm/postoj
@@ -86,3 +87,22 @@ jobs:
         with:
           name: postoj-pocketbook
           path: dist
+
+  release:  # of a tag such as v0.1.0, only when everything else is green
+    if: github.ref_type == 'tag'
+    needs: [tests, screens, device]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: postoj-pocketbook
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          chmod +x dist/applications/Postoj.app dist/applications/postoj/postoj
+          (cd dist && zip -r ../postoj-pocketbook.zip applications)
+          gh release create "$GITHUB_REF_NAME" postoj-pocketbook.zip -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

@@ -26,3 +26,5 @@ Neoficiálna appka na čítanie [denníka Postoj](https://www.postoj.sk) na čí
 - `src/core` nepozná InkView a má testy, `src/net` sťahuje, `src/ui` kreslí.
 
 Simulátor pochádza z [POCKETBOOK-APPS](https://github.com/eVersor-HN/POCKETBOOK-APPS) (MIT), `stb_image` je public domain, ikony na obrazovkách a QR kód sú z PB Community Market. Ikona appky je z Google Play a patrí Postoju.
+
+Kód je pod licenciou GPL-3.0 (`LICENSE`), časti od iných sú v `THIRD-PARTY-LICENSES`.

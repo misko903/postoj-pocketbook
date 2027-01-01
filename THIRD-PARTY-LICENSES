@@ -1,0 +1,9 @@
+The application contains or comes from:
+
+- PB Community Market, https://github.com/misko903/pocketbook-market: icons, QR code, network code. GPL-3.0, see LICENSE.
+- stb_image 2.x by Sean Barrett, https://github.com/nothings/stb. Public domain (or MIT).
+- cacert.pem, certificates of authorities from Mozilla, https://curl.se/docs/caextract.html. MPL 2.0.
+
+Only in the source, not in the package: the simulator from https://github.com/eVersor-HN/POCKETBOOK-APPS (MIT, tools/simulator/LICENSE).
+
+The name and the icon of Postoj and all the articles belong to Postoj. The application is not an official one.
